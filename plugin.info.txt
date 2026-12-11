@@ -1,0 +1,7 @@
+base   datelog
+author Will Foran
+date   2026-12-11
+name   Date Log
+desc   Lists dated annotations from pages in a namespace.
+url    https://github.com/WillForan/dokuwiki-datelog
+type   syntax
