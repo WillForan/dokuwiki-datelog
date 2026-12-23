@@ -52,8 +52,6 @@ class syntax_plugin_datelog extends DokuWiki_Syntax_Plugin
         $indexer = new dokuwiki\Search\MetadataSearch();
 
         $entries = [];
-        //TODO: does getPages respect ACL read-access permissions?
-        // will this leak page data?
         foreach ($indexer->getPages() as $pageId) {
             // if we are restricting namespace, make sure this page is in it
             if ($namespace !== '' && strpos($pageId, $namespace . ":") !== 0) {
@@ -62,6 +60,11 @@ class syntax_plugin_datelog extends DokuWiki_Syntax_Plugin
 
             // hardcoded always excluded namespaces. TODO: make settings variable
             if (preg_match('/^(wiki|playground)(:|$)/', $pageId)) {
+                continue;
+            }
+
+            // don't leak page data to unauthorized users!
+            if (auth_quickaclcheck($pageId) < AUTH_READ) {
                 continue;
             }
 
