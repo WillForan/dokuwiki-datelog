@@ -8,6 +8,6 @@ PHPUNIT := $(DOKUWIKI_ROOT)/_test/vendor/bin/phpunit
 PHPUNIT_CONFIG := $(DOKUWIKI_ROOT)/_test/phpunit.xml
 TEST_FILES := $(wildcard $(CURDIR)/_test/*php)
 
-# kludge for '|tee $@' with exist status
+# status= + 'cat' for '|tee $@'-alike cmd but maintains exist status
 test.log: syntax.php $(TEST_FILES)
 	$(PHPUNIT) --configuration $(PHPUNIT_CONFIG) $(TEST_FILES) > $@ 2>&1; status=$$?; cat $@; exit $$status
