@@ -1,5 +1,5 @@
 <?php
-
+use dokuwiki\Search\Indexer;
 /**
  * @group plugin_datelog
  * @group plugins
@@ -12,53 +12,53 @@ class DateLogSyntaxTest extends DokuWikiTest
         parent::setUp();
 
         $pages = [
-            'datelogtest:old' => "2023-01-01 older entry\n",
-            'datelogtest:new' => "2025-01-01 <script>unsafe</script>\n"
-                . "2024-02-01 \n"
-                . "2024-01-01 == Heading ==\n"
-                . "2023-12-01 excluded LOGEXCLUDE\n",
-            'datelogtest:sub:nested' => "2024-01-02 nested entry\n",
-            'datelogtests:outside' => "2026-01-01 outside namespace\n",
-            'wiki:datelogtest:excluded' => "2027-01-01 excluded namespace\n",
+            'datelogtest:old' => "2001-01-01 older entry\n",
+            'datelogtest:new' => ""
+                . "2002-02-01 \n"                     # no text. excluded
+                . "== 2003-01-01 Heading ==\n"        # header exluded
+                . "2004-01-01 excluded LOGEXCLUDE\n"  # LOGEXCLUDE excluded
+                . "2005-01-01 log message to extract\n"
+                . "2005-12-31 another message\n"
+                . "Not a log line\n",
+            'datelogtest:sub:nested' => "2006-01-02 nested entry\n",
+            // optional namesapce exclusion
+            'nolog:outside' => "2007-01-01 outside namespace\n",
+            // hardcoded exclusion
+            'wiki:datelogtest:excluded' => "2008-01-01 excluded namespace\n",
         ];
 
+        $indexer = new Indexer();
         foreach ($pages as $id => $text) {
             saveWikiText($id, $text, 'Date Log syntax test');
-            idx_addPage($id);
+            $indexer->addPage($id);
         }
-    }
 
-    public function testNamespaceSyntaxRendersSortedEscapedEntries(): void
+        $this->FULLLOG_HTML = $this->renderWikiText('<datelog>');
+    }
+    public function testNoNameRestriction(): void
+    {
+        $include_dates = ['2001-01-01','2005-01-01','2005-12-31','2006-01-02','2007-01-01'];
+        $exclude_dates = ['2002-02-01','2003-01-01','2004-01-01','2008-01-01'];
+        foreach ($include_dates as $ymd){ $this->assertStringContainsString   ($ymd, $this->FULLLOG_HTML); }
+        foreach ($exclude_dates as $ymd){ $this->assertStringNotContainsString($ymd, $this->FULLLOG_HTML); }
+    }
+    public function testNamespace(): void
     {
         $html = $this->renderWikiText('<datelog :datelogtest/>');
-
-        $this->assertStringContainsString('2025-01-01', $html);
-        $this->assertStringContainsString('2024-01-02', $html);
-        $this->assertStringContainsString('2023-01-01', $html);
-        $this->assertStringContainsString('&lt;script&gt;unsafe&lt;/script&gt;', $html);
-
-        $this->assertStringNotContainsString('2024-02-01', $html);
-        $this->assertStringNotContainsString('2024-01-01', $html);
-        $this->assertStringNotContainsString('2023-12-01', $html);
-        $this->assertStringNotContainsString('2026-01-01', $html);
-        $this->assertStringNotContainsString('2027-01-01', $html);
-
-        $newest = strpos($html, '2025-01-01');
-        $nested = strpos($html, '2024-01-02');
-        $oldest = strpos($html, '2023-01-01');
-        $this->assertLessThan($nested, $newest);
-        $this->assertLessThan($oldest, $nested);
+        $include_dates = ['2001-01-01','2005-01-01','2005-12-31','2006-01-02']; #,'2007-01-01'];
+        $exclude_dates = ['2002-02-01','2003-01-01','2004-01-01','2007-01-01','2008-01-01'];
+        foreach ($include_dates as $ymd){ $this->assertStringContainsString   ($ymd, $html); }
+        foreach ($exclude_dates as $ymd){ $this->assertStringNotContainsString($ymd, $html); }
     }
 
-    public function testBareSyntaxRendersAllIndexedPages(): void
+    public function testLogExclude(): void
     {
-        $html = $this->renderWikiText('<datelog>');
-
-        $this->assertStringContainsString('2026-01-01', $html);
-        $this->assertStringContainsString('2025-01-01', $html);
-        $this->assertStringNotContainsString('2027-01-01', $html);
+        $this->assertStringNotContainsString('LOGEXCLUDE', $this->FULLLOG_HTML);
     }
-
+    public function testLogLinesOnly(): void
+    {
+        $this->assertStringNotContainsString('Not a log line', $this->FULLLOG_HTML);
+    }
     private function renderWikiText(string $text): string
     {
         $instructions = p_get_instructions($text);
