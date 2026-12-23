@@ -10,6 +10,7 @@ This plugin renders a combined timeline across the wiki by searching for lines c
   * `LOGEXCLUDE` is on the same line (likely via [comment plugin](https://www.dokuwiki.org/plugin:comment) like `/* LOGEXCLUDE */`)
   * the user does not have `AUTH_READ` on the matching page.
 
+![datelog screenshot: enumerated dates with page links and description](./datelog_screenshot.png)
 
 ## Testing
 See [Makefile](./Makefile) for `phpunit` reusing dokuwiki's `_test/phpunit.xml`.
