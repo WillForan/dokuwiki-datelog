@@ -1,5 +1,4 @@
 <?php
-
 class syntax_plugin_datelog extends DokuWiki_Syntax_Plugin
 {
     public function getType()
@@ -50,13 +49,18 @@ class syntax_plugin_datelog extends DokuWiki_Syntax_Plugin
 
         $namespace = trim($namespace, ':');
 
+        $indexer = new dokuwiki\Search\MetadataSearch();
+
         $entries = [];
-        foreach (idx_get_indexer()->getPages() as $pageId) {
-            if ($namespace !== '' && strpos($pageId, $namespace . ':') !== 0) {
+        //TODO: does getPages respect ACL read-access permissions?
+        // will this leak page data?
+        foreach ($indexer->getPages() as $pageId) {
+            // if we are restricting namespace, make sure this page is in it
+            if ($namespace !== '' && strpos($pageId, $namespace . ":") !== 0) {
                 continue;
             }
 
-            // exclude namespaces. TODO: make settings variable
+            // hardcoded always excluded namespaces. TODO: make settings variable
             if (preg_match('/^(wiki|playground)(:|$)/', $pageId)) {
                 continue;
             }
@@ -77,7 +81,7 @@ class syntax_plugin_datelog extends DokuWiki_Syntax_Plugin
             return strcmp($b['date'], $a['date']);
         });
 
-        // TODO: template?
+        // TODO: render with a template?
         $renderer->doc .= '<ul>';
         foreach ($entries as $entry) {
             $renderer->doc .= '<li><b>' . hsc($entry['date']) . '</b> &mdash; '
