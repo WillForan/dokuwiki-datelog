@@ -4,11 +4,15 @@ class syntax_plugin_datelog extends DokuWiki_Syntax_Plugin
 {
     public function getType()
     {
-        return 'subst';
+        // https://www.dokuwiki.org/devel:syntax_plugins#syntax_types
+        // substition => "token is replaced"
+        return 'substition';
     }
 
     public function getPType()
     {
+        // block => Open paragraphs will be closed before plugin output, the plugin output will not start with a paragraph
+        // vs normal (output has no paragraphs) or stack (output wraps other paragraphs)
         return 'block';
     }
 
@@ -23,14 +27,15 @@ class syntax_plugin_datelog extends DokuWiki_Syntax_Plugin
     public function connectTo($mode)
     {
         $this->Lexer->addSpecialPattern(
-            '<datelog(?:\s+[^>]*)?/?>',
+            '<datelog(?:\s+[^>]*)?\s*/?>',
             $mode,
             'plugin_datelog'
         );
     }
+
     public function handle($match, $state, $pos, Doku_Handler $handler)
     {
-        if (preg_match('/^<datelog(?:\s+([^>]*))?/?>$/i', $match, $matches)) {
+        if (preg_match('#^<datelog(?:\s+([^>/]*))?\s*/?>$#i', $match, $matches)) {
             return isset($matches[1]) ? trim($matches[1]) : '';
         }
 
@@ -62,8 +67,8 @@ class syntax_plugin_datelog extends DokuWiki_Syntax_Plugin
                 continue;
             }
 
-            // flattened (across pages) array of arrays [page,date,description] for all lines matching date template
-            $entries = array_merge($enties,extract_dates($text));
+            // Flatten the matching date annotations across pages.
+            $entries = array_merge($entries, $this->extract_dates($text, $pageId));
         }
 
         // put newest date first. assuming recent is most interesting to see
@@ -88,9 +93,10 @@ class syntax_plugin_datelog extends DokuWiki_Syntax_Plugin
 
     /* matches yyyy-mm-dd dates and anything that follows
       @param $text string page text to search for dates
-      @return $entries array of assoc array ['page','date','desc']
+      @return $entries array of assoc array ['page','date','description']
     */
-    public function extract_dates(string $text): array {
+    public function extract_dates(string $text, string $pageId): array
+    {
         $entries = [];
 
         // TODO: variable pattern from settings?
